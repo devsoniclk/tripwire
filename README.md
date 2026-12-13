@@ -10,7 +10,7 @@ An agent stuck in a loop can spend your monthly budget in an afternoon. I know b
 It's a budget guard that watches token spend and tool calls in real time. When the agent hits your cap — or starts looping the same call 40 times — it raises `BudgetExceeded` and stops.
 
 ```bash
-pip install tripwire
+pip install "git+https://github.com/devsoniclk/tripwire.git"
 ```
 
 ```python

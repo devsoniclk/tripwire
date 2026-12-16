@@ -14,6 +14,19 @@ from tripwire.meter import TokenMeter
 
 app = FastAPI(title="tripwire proxy")
 
+# Headers that describe the upstream connection or the upstream encoding.
+# httpx has already decoded the body, so passing these on would make the
+# client try to decompress plain bytes or read the wrong length.
+_HOP_HEADERS = {"content-encoding", "content-length", "transfer-encoding", "connection"}
+
+
+def _budget_exceeded_response() -> Response:
+    return Response(
+        content=json.dumps({"error": {"message": "tripwire: budget exceeded", "type": "budget_exceeded"}}),
+        status_code=429,
+        media_type="application/json",
+    )
+
 
 def create_proxy_app(
     upstream: str = "https://api.openai.com",
@@ -31,6 +44,13 @@ def create_proxy_app(
 
     @_app.post("/v1/chat/completions")
     async def chat_completions(request: Request) -> Response:
+        # Refuse before forwarding once a ceiling has been hit, so a tripped
+        # budget stops spend instead of being charged for each new request.
+        try:
+            _budget.check()
+        except BudgetExceeded:
+            return _budget_exceeded_response()
+
         body = await request.json()
         model = body.get("model", "unknown")
         stream = body.get("stream", False)
@@ -57,13 +77,10 @@ def create_proxy_app(
                 out_tok = usage.get("completion_tokens", 0)
                 _budget.check(model=model, input_tokens=in_tok, output_tokens=out_tok)
             except BudgetExceeded:
-                return Response(
-                    content=json.dumps({"error": {"message": "tripwire: budget exceeded", "type": "budget_exceeded"}}),
-                    status_code=429,
-                    media_type="application/json",
-                )
+                return _budget_exceeded_response()
 
-        return Response(content=resp.content, status_code=resp.status_code, headers=dict(resp.headers))
+        headers = {k: v for k, v in resp.headers.items() if k.lower() not in _HOP_HEADERS}
+        return Response(content=resp.content, status_code=resp.status_code, headers=headers)
 
     return _app
 

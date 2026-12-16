@@ -29,3 +29,8 @@ jobs:
 
       - name: Run test suite
         run: python -m pytest -q
+
+      - name: Check the wheel ships the pricing table
+        run: |
+          pip wheel --no-deps -w dist .
+          python -m zipfile -l dist/tripwire-*.whl | grep -q "tripwire/data/pricing.json"

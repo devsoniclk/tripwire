@@ -35,3 +35,6 @@ tripwire = "tripwire.cli:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/tripwire"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"data/pricing.json" = "tripwire/data/pricing.json"

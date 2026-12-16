@@ -26,7 +26,11 @@ class LoopDetector:
     window_seconds : float
         Rolling window for repeat detection.
     rate_spike_per_sec : float
-        Calls-per-second threshold that triggers a rate-spike warning. 0 disables.
+        Calls-per-second limit. More than this many calls within one second
+        (or more than one call within ``1 / rate_spike_per_sec`` seconds when
+        the limit is below 1) is flagged as a rate spike. 0 disables. Calls
+        older than ``window_seconds`` are forgotten, so keep the window at
+        least that long.
     """
 
     repeat_threshold: int = 5
@@ -52,13 +56,15 @@ class LoopDetector:
         if count >= self.repeat_threshold:
             return "loop"
 
-        # Check rate spike
-        if self.rate_spike_per_sec > 0 and len(self._calls) >= 2:
-            span = self._calls[-1].timestamp - self._calls[0].timestamp
-            if span > 0:
-                rate = len(self._calls) / span
-                if rate >= self.rate_spike_per_sec:
-                    return "rate_spike"
+        # Check rate spike: more than ``rate_spike_per_sec`` calls per second,
+        # counted over the last second (or the last ``1 / rate`` seconds when
+        # the limit is below one call per second).
+        if self.rate_spike_per_sec > 0:
+            span = max(1.0, 1.0 / self.rate_spike_per_sec)
+            since = now - span
+            recent = sum(1 for c in self._calls if c.timestamp > since)
+            if recent > self.rate_spike_per_sec * span:
+                return "rate_spike"
 
         return None
 

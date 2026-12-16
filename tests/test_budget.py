@@ -77,3 +77,22 @@ def test_decorator():
 def test_no_limits_raises():
     with pytest.raises(ValueError):
         Budget()
+
+
+def test_nested_budget_restores_the_outer_one():
+    outer = Budget(max_usd=10.0)
+    inner = Budget(max_calls=5)
+    with outer:
+        with inner:
+            assert get_active_budget() is inner
+        assert get_active_budget() is outer
+    assert get_active_budget() is None
+
+
+def test_nested_budget_restores_outer_after_trip():
+    outer = Budget(max_usd=10.0)
+    with outer:
+        with pytest.raises(BudgetExceeded):
+            with Budget(max_calls=1) as inner:
+                inner.check(model="gpt-4o", input_tokens=1, output_tokens=1)
+        assert get_active_budget() is outer

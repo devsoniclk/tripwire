@@ -144,11 +144,16 @@ class Budget:
     def __enter__(self) -> Budget:
         self.meter.reset()
         self._warned = False
+        if not hasattr(_active_budget, "previous"):
+            _active_budget.previous = []
+        _active_budget.previous.append(get_active_budget())
         _active_budget.current = self
         return self
 
     def __exit__(self, exc_type: Any, exc_val: Any, exc_tb: Any) -> bool:
-        _active_budget.current = None
+        # Restore the enclosing budget so a nested block doesn't clear it.
+        previous = getattr(_active_budget, "previous", None)
+        _active_budget.current = previous.pop() if previous else None
         return False  # Don't suppress exceptions
 
     # --- Decorator ---

@@ -9,7 +9,11 @@ from typing import Any
 _PRICING: dict[str, dict[str, float]] = {}
 _loaded = False
 
-_DEFAULT_PATH = Path(__file__).resolve().parents[2] / "data" / "pricing.json"
+# Installed wheels carry the table inside the package (see pyproject.toml);
+# a source checkout keeps it in the repository's data/ folder.
+_PACKAGED_PATH = Path(__file__).resolve().parent / "data" / "pricing.json"
+_SOURCE_PATH = Path(__file__).resolve().parents[2] / "data" / "pricing.json"
+_DEFAULT_PATH = _PACKAGED_PATH if _PACKAGED_PATH.is_file() else _SOURCE_PATH
 
 
 def load_pricing(path: Path | str | None = None) -> dict[str, dict[str, float]]:

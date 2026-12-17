@@ -9,7 +9,7 @@ description = "Agent Cost Circuit Breaker — kill runaway LLM loops before they
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.9"
-authors = [{ name = "Lakshitha Dananjaya" }]
+authors = [{ name = "Nous Research" }]
 keywords = ["llm", "agent", "budget", "cost", "circuit-breaker"]
 classifiers = [
     "Development Status :: 4 - Beta",
